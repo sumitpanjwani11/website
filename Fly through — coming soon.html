@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fly through — coming soon</title>
+<meta name="claude:search" content="A one-page coming soon site where scrolling flies the view through a 3D tunnel of colorful square frames. Large bold headlines appear along the way. Also called a 3D scroll flythrough.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff3e8;--ink:#2b0a3d;--a:#ff4f6d;--b:#6a35ff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#190624;--ink:#fff3e8;--a:#c8ff3d;--b:#ff5fa2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#190624;--ink:#fff3e8;--a:#c8ff3d;--b:#ff5fa2;color-scheme:dark}
+*{box-sizing:inherit;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Unbounded,system-ui,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+section{position:relative;min-height:120vh;display:grid;place-items:center;padding:1.5rem}
+div{background:var(--bg);border-radius:28px;padding:2rem 1.4rem;max-width:min(90vw,620px)}
+h1,h2{font-weight:800;font-size:clamp(2rem,9vw,4.5rem);line-height:1.05}
+p{margin-top:1rem;line-height:1.6}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<section><div><h1>Coming soon</h1><p>Scroll to fly in.</p></div></section>
+<section><div><h2>Go deeper</h2><p>Something new is taking shape.</p></div></section>
+<section><div><h2>Almost there</h2><p>The last details are falling into place.</p></div></section>
+<section><div><h2>See you soon</h2><p>Check back shortly.</p></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+if (window.THREE) try {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const r = new THREE.WebGLRenderer({canvas: document.querySelector('canvas'), antialias: true, alpha: true});
+  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, .1, 200);
+  const mats = [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()];
+  const geo = new THREE.TorusGeometry(5, .14, 6, 4);
+  const frames = Array.from({length: 45}, (_, i) => {
+    const m = new THREE.Mesh(geo, mats[i % 2]);
+    m.position.z = -i * 2.6;
+    scene.add(m);
+    return m;
+  });
+  const colors = () => {
+    const css = getComputedStyle(document.documentElement);
+    mats[0].color.set(css.getPropertyValue('--a').trim());
+    mats[1].color.set(css.getPropertyValue('--b').trim());
+    scene.fog = new THREE.Fog(css.getPropertyValue('--bg').trim(), 8, 55);
+  };
+  colors();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colors);
+  new MutationObserver(colors).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  addEventListener('resize', size); size();
+  let p = 0;
+  const draw = t => {
+    const target = calm ? 0 : scrollY / Math.max(1, document.body.scrollHeight - innerHeight);
+    p += (target - p) * .08;
+    cam.position.z = 6 - p * 100;
+    cam.rotation.z = p * 1.5;
+    frames.forEach((m, i) => m.rotation.z = i * .17 + (calm ? 0 : t / 4000) + p * 3);
+    r.render(scene, cam);
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+} catch (e) {}
+</script>
+</body>
+</html>
